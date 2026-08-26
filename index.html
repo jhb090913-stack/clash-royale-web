@@ -2,559 +2,716 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Clash Royale Web</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Clash Arena — 오리지널 전략 배틀</title>
 <style>
-* { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
-body { background: #1a1a2e; display: flex; justify-content: center; align-items: center; min-height: 100vh; font-family: 'Segoe UI', sans-serif; overflow: hidden; }
-#gameContainer { position: relative; width: 360px; height: 640px; background: linear-gradient(180deg, #2d6a4f 0%, #40916c 30%, #52b788 50%, #40916c 70%, #2d6a4f 100%); border: 3px solid #333; border-radius: 12px; overflow: hidden; box-shadow: 0 0 40px rgba(0,0,0,0.5); }
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body { background: #0d1220; display: flex; justify-content: center; align-items: center; min-height: 100vh; font-family: 'Segoe UI', Roboto, system-ui, sans-serif; overflow: hidden; touch-action: manipulation; }
+#gameContainer { position: relative; width: 100%; max-width: 400px; height: 100vh; max-height: 750px; background: linear-gradient(180deg, #7ec850 0%, #8f5f3a 38%, #b07a4a 48%, #65a63f 60%, #4f8f3a 100%); overflow: hidden; box-shadow: 0 0 50px rgba(0,0,0,0.6); touch-action: none; }
+@media (min-width: 420px) { #gameContainer { border-radius: 16px; } }
 
-.arena-line { position: absolute; width: 100%; height: 2px; background: rgba(255,255,255,0.15); left: 0; }
-.arena-line.river { top: 50%; background: rgba(0,150,255,0.3); height: 4px; }
+.river { position: absolute; top: 47%; left: 0; width: 100%; height: 7%; background: linear-gradient(180deg, #1a7bd4, #63b7f0, #1a7bd4); box-shadow: inset 0 6px 12px rgba(0,0,0,0.25); z-index: 1; }
+.bridge { position: absolute; top: 47%; width: 17%; height: 7%; background: #b8925c; border: 2px solid #6b4f2c; z-index: 2; box-shadow: inset 0 -4px 8px rgba(0,0,0,0.3); }
+.bridge.left { left: 10%; }
+.bridge.right { right: 10%; }
 
-.bridge { position: absolute; width: 40px; height: 10px; background: #8B7355; top: calc(50% - 5px); border-radius: 3px; border: 1px solid #6B5335; }
-.bridge.left { left: 30px; }
-.bridge.right { right: 30px; }
+.tower { position: absolute; border-radius: 10px 10px 14px 14px; display: flex; align-items: center; justify-content: center; flex-direction: column; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.7); z-index: 4; transition: opacity 0.4s; }
+.tower.broken { opacity: 0.35; filter: grayscale(1); }
+.tower .tname { font-size: 10px; font-weight: 800; letter-spacing: 1px; }
+.tower .temoji { font-size: 26px; line-height: 1; }
+.tower.king { width: 64px; height: 60px; }
+.tower.princess { width: 52px; height: 52px; }
+.tower .hpbar { position: absolute; bottom: -7px; left: 6%; width: 88%; height: 6px; background: rgba(0,0,0,0.55); border-radius: 3px; overflow: hidden; border: 1px solid rgba(0,0,0,0.4); }
+.tower .hpfill { height: 100%; background: linear-gradient(90deg, #43e97b, #38c172); border-radius: 3px; transition: width 0.25s; }
+.tower.enemy .hpfill { background: linear-gradient(90deg, #f66d6d, #e3342f); }
+.player-side.king { background: radial-gradient(circle at 35% 30%, #3a7bd5, #1f4e9c 70%); border: 2px solid #2e86de; }
+.enemy-side.king { background: radial-gradient(circle at 35% 30%, #9d3434, #6d1a1a 70%); border: 2px solid #c0392b; }
+.player-side.princess, .enemy-side.princess { background: radial-gradient(circle at 35% 30%, #8e5b2a, #5c3a16 70%); border: 2px solid #a0702f; }
 
-.tower { position: absolute; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: bold; color: white; text-shadow: 1px 1px 2px rgba(0,0,0,0.8); font-size: 11px; flex-direction: column; }
-.tower .hp-bar { position: absolute; bottom: -8px; width: 90%; height: 5px; background: #333; border-radius: 3px; overflow: hidden; }
-.tower .hp-fill { height: 100%; background: #4caf50; transition: width 0.3s; border-radius: 3px; }
-.tower.enemy .hp-fill { background: #f44336; }
+.timer-zone { position: absolute; top: 0; left: 0; width: 100%; z-index: 30; display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; pointer-events: none; }
+.timer-box { background: rgba(0,0,0,0.55); border: 2px solid #f1c40f; color: #f1c40f; padding: 3px 14px; border-radius: 14px; font-size: 15px; font-weight: 800; letter-spacing: 2px; }
+.crowns { background: rgba(0,0,0,0.45); padding: 4px 10px; border-radius: 14px; font-size: 15px; font-weight: 800; color: #f1c40f; }
+.crowns.enemy { color: #f66d6d; }
 
-.king-tower { width: 52px; height: 52px; }
-.princess-tower { width: 40px; height: 40px; }
+.troop { position: absolute; width: 34px; height: 34px; z-index: 10; transform: translate(-50%, -50%); }
+.troop .ico { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; box-shadow: 0 3px 8px rgba(0,0,0,0.4); border: 2px solid rgba(255,255,255,0.35); }
+.troop .hp { position: absolute; top: -8px; left: 50%; transform: translateX(-50%); width: 30px; height: 4px; background: rgba(0,0,0,0.5); border-radius: 2px; overflow: hidden; }
+.troop .hp i { display: block; height: 100%; background: #43e97b; }
+.troop.enemy .hp i { background: #f66d6d; }
+.troop.mine .ico { background: radial-gradient(circle at 35% 30%, #3a7bd5, #1b3b82); }
+.troop.enemy .ico { background: radial-gradient(circle at 35% 30%, #c0392b, #6d1a1a); }
+.troop.flying .ico { background: radial-gradient(circle at 35% 30%, #2b2b42, #0e0e2a); border-color: #5a5aa0; }
+.troop .ring { position: absolute; inset: -3px; border-radius: 50%; border: 2px solid transparent; }
+.troop.attacking .ring { border-color: #f1c40f; animation: pulse 0.4s infinite; }
+@keyframes pulse { 0%,100% { transform: scale(1); opacity: 0.8; } 50% { transform: scale(1.25); opacity: 0.3; } }
+.troop.dead { animation: death 0.4s forwards; }
+@keyframes death { to { opacity: 0; transform: translate(-50%,-50%) scale(0.2); } }
 
-.player-king { bottom: 60px; left: 50%; transform: translateX(-50%); background: linear-gradient(135deg, #1565c0, #0d47a1); border: 2px solid #42a5f5; }
-.enemy-king { top: 10px; left: 50%; transform: translateX(-50%); background: linear-gradient(135deg, #c62828, #b71c1c); border: 2px solid #ef5350; }
-.player-princess-l { bottom: 90px; left: 40px; background: linear-gradient(135deg, #1565c0, #0d47a1); border: 2px solid #42a5f5; }
-.player-princess-r { bottom: 90px; right: 40px; background: linear-gradient(135deg, #1565c0, #0d47a1); border: 2px solid #42a5f5; }
-.enemy-princess-l { top: 40px; left: 40px; background: linear-gradient(135deg, #c62828, #b71c1c); border: 2px solid #ef5350; }
-.enemy-princess-r { top: 40px; right: 40px; background: linear-gradient(135deg, #c62828, #b71c1c); border: 2px solid #ef5350; }
+.projectile { position: absolute; width: 12px; height: 12px; border-radius: 50%; z-index: 15; pointer-events: none; transform: translate(-50%,-50%); }
+.projectile.arrow { background: radial-gradient(circle, #ffe08a, #c0392b); }
+.projectile.fire { background: radial-gradient(circle, #fff2b0, #ff7a00 60%, rgba(255,80,0,0) 100%); width: 20px; height: 20px; }
+.projectile.magic { background: radial-gradient(circle, #f6d0ff, #a03ae8); box-shadow: 0 0 8px #a03ae8; }
 
-#bottomUI { position: absolute; bottom: 0; width: 100%; height: 105px; background: linear-gradient(0deg, #1a1a2e, #16213e); border-top: 2px solid #0f3460; display: flex; flex-direction: column; align-items: center; padding: 5px; }
+.spell-effect { position: absolute; z-index: 18; pointer-events: none; border-radius: 50%; transform: translate(-50%,-50%); }
+.spell-effect.bomb { background: radial-gradient(circle, rgba(255,150,0,0.8), rgba(255,60,0,0.35) 60%, rgba(255,0,0,0) 75%); animation: boom 0.55s ease-out forwards; }
+.spell-effect.iceSpell { background: radial-gradient(circle, rgba(200,240,255,0.8), rgba(80,180,255,0.35) 60%, rgba(0,120,255,0) 75%); animation: icfreeze 0.6s ease-out forwards; }
+.spell-effect.lightning { border: 3px solid rgba(255,255,100,0.7); animation: boom 0.4s ease-out forwards; }
+@keyframes boom { 0% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%,-50%) scale(1.6); } }
+@keyframes icfreeze { 0% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%,-50%) scale(1.4); } }
 
-#elixirBar { width: 90%; height: 14px; background: #222; border-radius: 7px; border: 2px solid #9c27b0; margin-bottom: 6px; overflow: hidden; position: relative; }
-#elixirFill { height: 100%; background: linear-gradient(90deg, #9c27b0, #e040fb); border-radius: 5px; transition: width 0.1s; }
-#elixirText { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: white; font-size: 10px; font-weight: bold; text-shadow: 1px 1px 2px #000; }
+.dmg { position: absolute; z-index: 25; pointer-events: none; font-weight: 800; color: #fff; text-shadow: 0 1px 2px #b33, 0 0 3px #000; animation: floatup 0.8s ease-out forwards; transform: translate(-50%,-50%); font-size: 13px; }
+.dmg.crit { color: #ffe082; font-size: 16px; }
+@keyframes floatup { 0% { opacity: 1; margin-top: 0; } 100% { opacity: 0; margin-top: -32px; } }
 
-#cards { display: flex; gap: 6px; justify-content: center; }
-.card { width: 60px; height: 70px; background: linear-gradient(135deg, #2c3e50, #34495e); border: 2px solid #7f8c8d; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: grab; transition: all 0.2s; position: relative; }
-.card:hover { border-color: #f1c40f; transform: translateY(-3px); }
-.card.disabled { opacity: 0.4; cursor: not-allowed; }
-.card .card-icon { font-size: 22px; }
-.card .card-cost { position: absolute; top: 2px; left: 2px; background: #9c27b0; color: white; border-radius: 50%; width: 18px; height: 18px; font-size: 10px; font-weight: bold; display: flex; align-items: center; justify-content: center; }
-.card .card-name { font-size: 7px; color: #ecf0f1; margin-top: 2px; }
+#ui { position: absolute; bottom: 0; left: 0; width: 100%; z-index: 40; background: linear-gradient(0deg, #12141f, #1a1d2e); border-top: 2px solid #2c3e50; padding-bottom: 6px; }
+.elixir-row { display: flex; align-items: center; gap: 8px; padding: 6px 10px 4px; }
+.elixir-box { position: relative; flex: 1; height: 22px; background: #2b1a4d; border: 2px solid #a24fd6; border-radius: 12px; overflow: hidden; }
+.elixir-fill { height: 100%; background: linear-gradient(90deg, #9c27b0, #e040fb); border-radius: 10px; transition: width 0.12s linear; }
+.elixir-num { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; font-size: 13px; text-shadow: 0 1px 2px #000; }
+.elixir-num span { font-size: 15px; color: #e040fb; margin-right: 3px; }
+.cards-row { display: flex; align-items: center; gap: 5px; padding: 2px 8px 6px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.cards-row::-webkit-scrollbar { display: none; }
+.card { position: relative; flex: 0 0 56px; width: 56px; height: 72px; border-radius: 10px; background: linear-gradient(160deg, #3b4664, #2a3350); border: 2px solid #56618f; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; user-select: none; }
+.card .cico { font-size: 26px; line-height: 1; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.5)); }
+.card .cname { font-size: 7px; color: #cdd7ff; margin-top: 3px; font-weight: 700; white-space: nowrap; }
+.card .cost { position: absolute; top: 2px; left: 2px; background: #9c27b0; color: #fff; width: 16px; height: 16px; border-radius: 50%; font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center; border: 1px solid #e040fb; }
+.card.picked { box-shadow: 0 0 0 2px #f1c40f, 0 4px 12px rgba(0,0,0,0.5); }
+.card.cant { opacity: 0.5; }
+.next-slot { position: relative; flex: 0 0 46px; width: 46px; height: 60px; border-radius: 10px; border: 2px dashed #46508a; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.next-slot .cico { opacity: 0.3; font-size: 22px; }
+.next-slot .cost { position: absolute; top: -8px; right: -8px; background: #9c27b0; color: #fff; width: 15px; height: 15px; border-radius: 50%; font-size: 9px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
 
-#nextCard { width: 50px; height: 60px; background: linear-gradient(135deg, #2c3e50, #1a252f); border: 2px solid #555; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; margin-left: 6px; }
-#nextCard .card-icon { font-size: 18px; }
-#nextCard .card-cost { position: absolute; top: 2px; left: 2px; background: #9c27b0; color: white; border-radius: 50%; width: 16px; height: 16px; font-size: 9px; font-weight: bold; display: flex; align-items: center; justify-content: center; }
+#preview { position: absolute; z-index: 50; pointer-events: none; width: 40px; height: 40px; border: 2px dashed #fff; border-radius: 50%; display: none; transform: translate(-50%,-50%); background: rgba(255,255,255,0.12); }
+#preview.ok { border-color: #43e97b; background: rgba(67,233,123,0.18); }
+#preview.bad { border-color: #f66d6d; background: rgba(246,109,109,0.18); }
 
-.troop { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 50%; z-index: 10; transition: left 0.05s, top 0.05s; }
-.troop .hp-bar { position: absolute; bottom: -6px; width: 24px; height: 3px; background: #333; border-radius: 2px; }
-.troop .hp-fill { height: 100%; border-radius: 2px; }
-.troop.player-troop .hp-fill { background: #4caf50; }
-.troop.enemy-troop .hp-fill { background: #f44336; }
-.troop .troop-icon { font-size: 18px; }
-.troop .troop-label { font-size: 6px; color: white; text-shadow: 1px 1px 1px #000; }
+.hint { position: absolute; bottom: 122px; left: 0; width: 100%; text-align: center; color: rgba(255,255,255,0.8); font-size: 12px; z-index: 45; pointer-events: none; text-shadow: 0 1px 2px #000; transition: opacity 1s; }
 
-.spell-effect { position: absolute; border-radius: 50%; pointer-events: none; z-index: 20; animation: spellAnim 0.6s forwards; }
-@keyframes spellAnim { 0% { opacity: 0.8; transform: scale(0.3); } 100% { opacity: 0; transform: scale(1.2); } }
-
-.projectile { position: absolute; width: 6px; height: 6px; border-radius: 50%; z-index: 15; pointer-events: none; }
-
-.damage-text { position: absolute; color: #f44336; font-size: 12px; font-weight: bold; z-index: 25; pointer-events: none; animation: dmgFloat 0.8s forwards; text-shadow: 1px 1px 2px #000; }
-@keyframes dmgFloat { 0% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-25px); } }
-
-#timer { position: absolute; top: 5px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.6); color: #f1c40f; padding: 3px 12px; border-radius: 10px; font-size: 13px; font-weight: bold; z-index: 30; }
-#crownCount { position: absolute; top: 5px; right: 8px; color: #f1c40f; font-size: 14px; z-index: 30; text-shadow: 1px 1px 2px #000; }
-#crownCountEnemy { position: absolute; top: 5px; left: 8px; color: #f44336; font-size: 14px; z-index: 30; text-shadow: 1px 1px 2px #000; }
-
-#startScreen, #endScreen { position: absolute; inset: 0; background: rgba(0,0,0,0.85); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 50; }
-#startScreen h1 { color: #f1c40f; font-size: 26px; margin-bottom: 5px; text-shadow: 2px 2px 4px #000; }
-#startScreen p { color: #bbb; font-size: 12px; margin-bottom: 20px; }
-#endScreen h1 { font-size: 28px; margin-bottom: 15px; text-shadow: 2px 2px 4px #000; }
-#endScreen .result { font-size: 14px; color: #ccc; margin-bottom: 20px; }
-.btn { background: linear-gradient(135deg, #f39c12, #e67e22); color: white; border: none; padding: 12px 36px; border-radius: 25px; font-size: 16px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 12px rgba(243,156,18,0.4); transition: all 0.2s; }
-.btn:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(243,156,18,0.6); }
-
-#deployPreview { position: absolute; pointer-events: none; z-index: 20; width: 30px; height: 30px; border: 2px dashed rgba(255,255,255,0.5); border-radius: 50%; display: none; }
-
-.arena-grass { position: absolute; width: 100%; height: 100%; pointer-events: none; }
-.grass-patch { position: absolute; width: 8px; height: 8px; background: rgba(0,100,0,0.15); border-radius: 50%; }
+.screen { position: absolute; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 30%, rgba(30,40,70,0.97), rgba(10,12,24,0.99)); padding: 20px; text-align: center; }
+.screen.hidden { display: none !important; }
+.screen h1 { color: #f1c40f; font-size: 28px; margin-bottom: 6px; letter-spacing: 2px; text-shadow: 0 3px 8px rgba(0,0,0,0.6); }
+.screen h1 .sub { display: block; font-size: 13px; color: #9aa5d1; letter-spacing: 4px; margin-top: 4px; font-weight: 600; }
+.screen p { color: #aeb6d8; font-size: 12px; margin: 6px 0; }
+.btn { background: linear-gradient(180deg, #f6a83d, #e67e22); color: #fff; border: none; padding: 13px 42px; border-radius: 28px; font-size: 17px; font-weight: 800; cursor: pointer; box-shadow: 0 5px 16px rgba(230,126,34,0.45); margin-top: 12px; letter-spacing: 1px; }
+.result-title { font-size: 34px; margin-bottom: 8px; font-weight: 900; }
+.result-meta { font-size: 14px; color: #cdd7ff; }
+.deck-tray { margin-top: 16px; width: 100%; max-width: 320px; text-align: left; }
+.deck-tray label { color: #9aa5d1; font-size: 11px; letter-spacing: 1px; display:block; text-align:center; }
+.deck-box { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; justify-content: center; }
+.deck-card { position: relative; width: 46px; height: 58px; border-radius: 8px; background: linear-gradient(160deg, #3b4664, #2a3350); border: 2px solid #56618f; display: flex; align-items: center; justify-content: center; }
+.deck-card .cico { font-size: 22px; }
+.deck-card .cost { position: absolute; top: 1px; left: 1px; background: #9c27b0; color: #fff; width: 13px; height: 13px; border-radius: 50%; font-size: 8px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
 </style>
 </head>
 <body>
-
 <div id="gameContainer">
-  <div id="timer">3:00</div>
-  <div id="crownCount">👑 0</div>
-  <div id="crownCountEnemy">👑 0</div>
+  <div class="timer-zone">
+    <div class="crowns enemy" id="crownsEnemy">🗡️ 0</div>
+    <div class="timer-box" id="timer">3:00</div>
+    <div class="crowns" id="crownsMine">👑 0</div>
+  </div>
 
-  <div class="arena-line" style="top:25%"></div>
-  <div class="arena-line" style="top:75%"></div>
-  <div class="arena-line river"></div>
+  <div class="tower player-side king" id="pKing" data-hp="1400" data-max="1400" style="bottom:18px;left:50%;transform:translateX(-50%);"><span class="temoji">⚜️</span><span class="tname">왕성</span><div class="hpbar"><i class="hpfill"></i></div></div>
+  <div class="tower player-side princess" id="pL" data-hp="900" data-max="900" style="bottom:150px;left:16px;"><span class="temoji">🏯</span><span class="tname">공주성</span><div class="hpbar"><i class="hpfill"></i></div></div>
+  <div class="tower player-side princess" id="pR" data-hp="900" data-max="900" style="bottom:150px;right:16px;"><span class="temoji">🏯</span><span class="tname">공주성</span><div class="hpbar"><i class="hpfill"></i></div></div>
+
+  <div class="river"></div>
   <div class="bridge left"></div>
   <div class="bridge right"></div>
 
-  <div class="tower king-tower enemy-king" id="enemyKing" data-hp="1400" data-maxhp="1400">
-    <span>🏰</span><span style="font-size:7px">KING</span>
-    <div class="hp-bar"><div class="hp-fill" style="width:100%"></div></div>
-  </div>
-  <div class="tower princess-tower enemy-princess-l" id="enemyPrincessL" data-hp="800" data-maxhp="800">
-    <span>🏰</span>
-    <div class="hp-bar"><div class="hp-fill" style="width:100%"></div></div>
-  </div>
-  <div class="tower princess-tower enemy-princess-r" id="enemyPrincessR" data-hp="800" data-maxhp="800">
-    <span>🏰</span>
-    <div class="hp-bar"><div class="hp-fill" style="width:100%"></div></div>
+  <div class="tower enemy-side king" id="eKing" data-hp="1400" data-max="1400" style="top:18px;left:50%;transform:translateX(-50%);"><span class="temoji">⚜️</span><span class="tname">왕성</span><div class="hpbar"><i class="hpfill"></i></div></div>
+  <div class="tower enemy-side princess" id="eL" data-hp="900" data-max="900" style="top:150px;left:16px;"><span class="temoji">🏯</span><span class="tname">공주성</span><div class="hpbar"><i class="hpfill"></i></div></div>
+  <div class="tower enemy-side princess" id="eR" data-hp="900" data-max="900" style="top:150px;right:16px;"><span class="temoji">🏯</span><span class="tname">공주성</span><div class="hpbar"><i class="hpfill"></i></div></div>
+
+  <div id="preview"></div>
+  <div class="hint" id="hint">카드를 누르고 아군 진영(아래쪽)에 놓으세요 👇</div>
+
+  <div id="ui">
+    <div class="elixir-row">
+      <div class="elixir-box"><div class="elixir-fill" id="elfill"></div><div class="elixir-num"><span>✦</span><span id="elnum">10</span></div></div>
+    </div>
+    <div class="cards-row" id="cardsRow"></div>
   </div>
 
-  <div class="tower king-tower player-king" id="playerKing" data-hp="1400" data-maxhp="1400">
-    <span>🏰</span><span style="font-size:7px">KING</span>
-    <div class="hp-bar"><div class="hp-fill" style="width:100%"></div></div>
-  </div>
-  <div class="tower princess-tower player-princess-l" id="playerPrincessL" data-hp="800" data-maxhp="800">
-    <span>🏰</span>
-    <div class="hp-bar"><div class="hp-fill" style="width:100%"></div></div>
-  </div>
-  <div class="tower princess-tower player-princess-r" id="playerPrincessR" data-hp="800" data-maxhp="800">
-    <span>🏰</span>
-    <div class="hp-bar"><div class="hp-fill" style="width:100%"></div></div>
+  <div class="screen" id="startScreen">
+    <h1>CLASH ARENA<span class="sub">오리지널 전략 배틀</span></h1>
+    <p>카드로 유닛을 소환하고 상대 왕성을 부수세요!</p>
+    <p>3분 안에 크라운을 더 많이 가져오면 승리</p>
+    <div class="deck-tray">
+      <label>내 덱 (10장)</label>
+      <div class="deck-box" id="deckTray"></div>
+    </div>
+    <button class="btn" id="startBtn">⚔️ 전투 시작</button>
   </div>
 
-  <div id="deployPreview"></div>
-
-  <div id="bottomUI">
-    <div id="elixirBar"><div id="elixirFill" style="width:50%"></div><span id="elixirText">5/10</span></div>
-    <div id="cards"></div>
-  </div>
-
-  <div id="startScreen">
-    <h1>⚔️ Clash Royale ⚔️</h1>
-    <p>카드를 드래그하여 전장에 배치하세요!</p>
-    <button class="btn" onclick="startGame()">⚔️ 전투 시작!</button>
-  </div>
-
-  <div id="endScreen" style="display:none">
-    <h1 id="resultTitle"></h1>
-    <div class="result" id="resultText"></div>
-    <button class="btn" onclick="location.reload()">🔄 다시하기</button>
+  <div class="screen hidden" id="endScreen">
+    <div class="result-title" id="resultTitle"></div>
+    <div class="result-meta" id="resultMeta"></div>
+    <button class="btn" id="againBtn">🔄 다시하기</button>
   </div>
 </div>
 
 <script>
-const CARDS = [
-  { name: '기사', icon: '⚔️', cost: 3, hp: 600, dmg: 75, speed: 1.8, range: 20, atkSpeed: 1000, type: 'melee' },
-  { name: '밸런스', icon: '🏹', cost: 3, hp: 250, dmg: 40, speed: 1.2, range: 180, atkSpeed: 1200, type: 'ranged' },
-  { name: '거인', icon: '🗿', cost: 5, hp: 2000, dmg: 120, speed: 0.8, range: 25, atkSpeed: 1500, type: 'melee' },
-  { name: '마법사', icon: '🔮', cost: 5, hp: 340, dmg: 130, speed: 1.0, range: 150, atkSpeed: 1700, type: 'ranged' },
-  { name: '해골', icon: '💀', cost: 3, hp: 320, dmg: 65, speed: 2.0, range: 18, atkSpeed: 1000, type: 'melee', count: 2 },
-  { name: '용', icon: '🐉', cost: 4, hp: 800, dmg: 80, speed: 1.5, range: 100, atkSpeed: 1800, type: 'ranged' },
-  { name: '베이크', icon: '💣', cost: 2, hp: 200, dmg: 250, speed: 0, range: 50, atkSpeed: 0, type: 'spell' },
-  { name: '얼음', icon: '❄️', cost: 3, hp: 0, dmg: 75, speed: 0, range: 80, atkSpeed: 0, type: 'spell' },
-  { name: 'unately', icon: '🐗', cost: 4, hp: 400, dmg: 55, speed: 2.5, range: 18, atkSpeed: 800, type: 'melee', count: 2 },
-  { name: '프린스', icon: '🐴', cost: 5, hp: 900, dmg: 225, speed: 1.8, range: 22, atkSpeed: 1300, type: 'melee' },
-];
-
-let elixir = 5;
-let maxElixir = 10;
-let elixirRate = 0.035;
-let gameActive = false;
-let gameTime = 180;
-let timerInterval;
-let troops = [];
-let cards = [];
-let nextCard;
-let selectedCardIndex = -1;
-let dragging = false;
-let dragCard = null;
-
+'use strict';
 const container = document.getElementById('gameContainer');
-const elixirFill = document.getElementById('elixirFill');
-const elixirText = document.getElementById('elixirText');
-const cardsDiv = document.getElementById('cards');
-const timerEl = document.getElementById('timer');
-const deployPreview = document.getElementById('deployPreview');
+const cardsRow = document.getElementById('cardsRow');
+const preview = document.getElementById('preview');
+const hint = document.getElementById('hint');
 
-function shuffleArray(arr) {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-  return a;
+// ---------- 정의 ----------
+const UNITS = {
+  knight:   { name:'용병',   emoji:'🛡️', cost:3, hp:700,  dmg:75,  speed:1.9, range:22,  atk:1.0, air:false, flying:false, type:'melee', projectile:null },
+  archer:   { name:'궁수',   emoji:'🏹', cost:3, hp:230,  dmg:45,  speed:1.3, range:150, atk:1.1, air:false, flying:false, type:'ranged', projectile:'arrow' },
+  giant:    { name:'거인',   emoji:'🗿', cost:5, hp:2100, dmg:140, speed:0.7, range:24,  atk:1.3, air:false, flying:false, type:'melee', projectile:null },
+  wizard:   { name:'화술사', emoji:'🧙', cost:5, hp:380,  dmg:150, speed:1.0, range:145, atk:1.5, air:false, flying:false, type:'ranged', projectile:'fire', splash:38 },
+  skeleton: { name:'해골',   emoji:'💀', cost:3, hp:140,  dmg:60,  speed:2.2, range:18,  atk:0.8, air:false, flying:false, type:'melee', projectile:null, count:3 },
+  prince:   { name:'기사장', emoji:'🐴', cost:5, hp:900,  dmg:230, speed:2.2, range:24,  atk:1.3, air:false, flying:false, type:'melee', projectile:null },
+  dragon:   { name:'비룡',   emoji:'🐉', cost:4, hp:780,  dmg:90,  speed:1.5, range:110, atk:1.7, air:true,  flying:true,  type:'ranged', projectile:'fire', splash:45 },
+  balloon:  { name:'열기구', emoji:'🎈', cost:5, hp:850,  dmg:200, speed:1.0, range:18,  atk:1.5, air:true,  flying:true,  type:'melee', projectile:null },
+  miner:    { name:'광부',   emoji:'⛏️', cost:3, hp:520,  dmg:90,  speed:1.7, range:22,  atk:1.0, air:false, flying:false, type:'melee', projectile:null },
+  musketeer:{ name:'저격수', emoji:'🎯', cost:4, hp:400,  dmg:130, speed:1.2, range:165, atk:1.2, air:false, flying:false, type:'ranged', projectile:'magic' },
+};
+const SPELLS = {
+  bomb:      { name:'폭탄', emoji:'💣', cost:2, dmg:350, radius:60, type:'spell', kind:'bomb' },
+  freeze:    { name:'빙결', emoji:'❄️', cost:3, dmg:90,  radius:70, type:'spell', kind:'iceSpell', ice:1.6 },
+  lightning: { name:'번개', emoji:'⚡', cost:5, dmg:500, radius:40, type:'spell', kind:'lightning' },
+};
+const ALL = Object.assign({}, UNITS, SPELLS);
+
+const myDeck = ['knight','archer','giant','wizard','skeleton','prince','balloon','musketeer','freeze','lightning'];
+const enemyDeck = ['knight','archer','giant','wizard','skeleton','dragon','miner','musketeer','bomb','freeze'];
+
+// ---------- 상태 ----------
+let state = 'menu';
+let elixir = 10;
+const MAXELIXIR = 10;
+let elixirSpeed = 0.037;
+let gameTime = 180;
+let timeRemaining = 180;
+let lastTs = 0;
+let aiTimer = 0;
+let timerInt = null;
+
+let hand = [];
+let deckQueue = [];
+let troops = [];
+let towers = [];
+let projectiles = [];
+let crowns = { mine:0, enemy:0 };
+let spawnSeq = 0;
+
+let pickIndex = -1;
+let drag = null;
+let elixirShown = -1;
+
+// ---------- 유틸 ----------
+const clamp = (v,a,b)=> v<a?a:v>b?b:v;
+const rand = (a,b)=> a+Math.random()*(b-a);
+const dist = (ax,ay,bx,by)=> Math.hypot(ax-bx, ay-by);
+function shuffle(a){ const r=[...a]; for(let i=r.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [r[i],r[j]]=[r[j],r[i]]; } return r; }
+
+// ---------- 덱 ----------
+function resetDeck(deck){
+  deckQueue = shuffle(deck);
+  hand = [];
+  for(let i=0;i<4;i++) hand.push(draw());
+}
+function draw(){
+  if(deckQueue.length===0) deckQueue = shuffle(myDeck);
+  const id = deckQueue.shift();
+  return ALL[id];
 }
 
-function initCards() {
-  const deck = shuffleArray(CARDS).slice(0, 4);
-  cards = deck.map(c => ({...c}));
-  nextCard = {...CARDS[Math.floor(Math.random() * CARDS.length)]};
-  renderCards();
-}
-
-function renderCards() {
-  cardsDiv.innerHTML = '';
-  cards.forEach((card, i) => {
-    const div = document.createElement('div');
-    div.className = 'card' + (card.cost > elixir ? ' disabled' : '');
-    div.innerHTML = `<div class="card-cost">${card.cost}</div><div class="card-icon">${card.icon}</div><div class="card-name">${card.name}</div>`;
-    div.addEventListener('mousedown', (e) => startDrag(i, e));
-    div.addEventListener('touchstart', (e) => startDrag(i, e), {passive: false});
-    cardsDiv.appendChild(div);
+// ---------- 렌더 카드 ----------
+function renderCards(){
+  cardsRow.innerHTML='';
+  hand.forEach((c,i)=>{
+    const el=document.createElement('div');
+    el.className='card'+(c.cost>elixir?' cant':'');
+    el.innerHTML=`<span class="cost">${c.cost}</span><span class="cico">${c.emoji}</span><span class="cname">${c.name}</span>`;
+    el.addEventListener('pointerdown', e=> pickCard(i, e));
+    cardsRow.appendChild(el);
   });
-  const nextDiv = document.getElementById('nextCard') || (() => {
-    const n = document.createElement('div');
-    n.id = 'nextCard';
-    cardsDiv.appendChild(n);
-    return n;
-  })();
-  nextDiv.innerHTML = `<div class="card-cost">${nextCard.cost}</div><div class="card-icon">${nextCard.icon}</div>`;
+  const nxt = deckQueue.length? deckQueue[0] : null;
+  if(nxt){
+    const c=ALL[nxt];
+    const ne=document.createElement('div');
+    ne.className='next-slot';
+    ne.innerHTML=`<span class="cost">${c.cost}</span><span class="cico">${c.emoji}</span>`;
+    cardsRow.appendChild(ne);
+  }
+  cardsRow.scrollLeft = 0;
+}
+function updateCardAffordability(){
+  const cards = cardsRow.children;
+  for(let i=0;i<hand.length;i++){
+    cards[i].classList.toggle('cant', hand[i].cost>elixir);
+  }
 }
 
-function startDrag(index, e) {
-  if (cards[index].cost > elixir || !gameActive) return;
+// ---------- 드래그/배치 ----------
+function pickCard(index, e){
   e.preventDefault();
-  selectedCardIndex = index;
-  dragging = true;
-  dragCard = cards[index];
-  deployPreview.style.display = 'block';
-  moveDrag(e);
+  if(state!=='playing') return;
+  const c=hand[index];
+  if(c.cost>elixir){ flashElixir(); return; }
+  pickIndex=index;
+  drag={active:true,moved:false,fromX:e.clientX,fromY:e.clientY,x:e.clientX,y:e.clientY};
+  updatePickedStyles();
 }
-
-function moveDrag(e) {
-  if (!dragging) return;
-  const rect = container.getBoundingClientRect();
-  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-  const x = clientX - rect.left;
-  const y = clientY - rect.top;
-  deployPreview.style.left = (x - 15) + 'px';
-  deployPreview.style.top = (y - 15) + 'px';
-  if (dragCard && dragCard.type === 'spell') {
-    deployPreview.style.borderColor = dragCard.name === '베이크' ? 'rgba(255,100,0,0.7)' : 'rgba(0,200,255,0.7)';
-    deployPreview.style.background = dragCard.name === '베이크' ? 'rgba(255,100,0,0.15)' : 'rgba(0,200,255,0.15)';
-  } else {
-    deployPreview.style.borderColor = 'rgba(255,255,255,0.5)';
-    deployPreview.style.background = 'none';
+function updatePickedStyles(){
+  const cards=cardsRow.children;
+  for(let i=0;i<hand.length;i++){
+    if(cards[i]) cards[i].classList.toggle('picked', pickIndex===i);
   }
 }
-
-function endDrag(e) {
-  if (!dragging || selectedCardIndex < 0) return;
-  const rect = container.getBoundingClientRect();
-  const clientX = e.changedTouches ? e.changedTouches[0].clientX : e.clientX;
-  const clientY = e.changedTouches ? e.changedTouches[0].clientY : e.clientY;
-  const x = clientX - rect.left;
-  const y = clientY - rect.top;
-
-  if (y > 320 && y < 535) {
-    const card = cards[selectedCardIndex];
-    if (elixir >= card.cost) {
-      elixir -= card.cost;
-      if (card.type === 'spell') {
-        castSpell(card, x, y);
-      } else {
-        spawnTroop(card, x, y, 'player');
-      }
-      cards[selectedCardIndex] = {...nextCard};
-      nextCard = {...CARDS[Math.floor(Math.random() * CARDS.length)]};
-      renderCards();
-    }
+function onPointerMove(e){
+  if(drag && drag.active){
+    const dx=e.clientX-drag.fromX, dy=e.clientY-drag.fromY;
+    if(!drag.moved && Math.hypot(dx,dy)>8) drag.moved=true;
+    drag.x=e.clientX; drag.y=e.clientY;
+    if(drag.moved) showPreview(e.clientX,e.clientY);
   }
-  dragging = false;
-  selectedCardIndex = -1;
-  deployPreview.style.display = 'none';
+}
+function onPointerUp(e){
+  if(drag && drag.moved && pickIndex>=0){
+    const rect=container.getBoundingClientRect();
+    const cx=e.clientX-rect.left-adjustX(e), cy=e.clientY-rect.top-adjustY(e);
+    tryDeploy(pickIndex, cx, cy);
+  }
+  pickIndex=-1; drag=null;
+  preview.style.display='none';
+  updatePickedStyles();
+}
+function adjustX(){ return 0; }
+function adjustY(){ return 0; }
+function showPreview(x,y){
+  const rect=container.getBoundingClientRect();
+  const cx=x-rect.left, cy=y-rect.top;
+  preview.style.display='block';
+  preview.style.left=cx+'px';
+  preview.style.top=cy+'px';
+  const ok=inDeployZone(cx,cy);
+  preview.classList.toggle('ok',ok);
+  preview.classList.toggle('bad',!ok);
+}
+function inDeployZone(x,y){
+  const h=container.clientHeight;
+  return y>h*0.50 && y<h*0.95;
+}
+function tryDeploy(index,x,y){
+  const c=hand[index];
+  const ok = c.type==='spell' ? true : inDeployZone(x,y);
+  if(!ok){ showText('아군 진영에 배치하세요', x, y); return; }
+  if(c.cost>elixir){ flashElixir(); return; }
+  elixir-=c.cost;
+  if(c.type==='spell') castSpell(c, x, y, 'mine');
+  else spawnUnit(c, 'mine', x, y);
+  hand[index]=draw();
+  renderCards();
+  updateElixirUI();
+}
+function flashElixir(){
+  const box=document.querySelector('.elixir-box');
+  box.style.borderColor='#f66d6d';
+  setTimeout(()=>box.style.borderColor='',180);
 }
 
-document.addEventListener('mousemove', moveDrag);
-document.addEventListener('mouseup', endDrag);
-document.addEventListener('touchmove', moveDrag, {passive: false});
-document.addEventListener('touchend', endDrag);
-
-function castSpell(card, x, y) {
-  const effect = document.createElement('div');
-  effect.className = 'spell-effect';
-  const r = card.range;
-  effect.style.width = r * 2 + 'px';
-  effect.style.height = r * 2 + 'px';
-  effect.style.left = (x - r) + 'px';
-  effect.style.top = (y - r) + 'px';
-  if (card.name === '베이크') {
-    effect.style.background = 'radial-gradient(circle, rgba(255,80,0,0.6), rgba(255,40,0,0.2))';
-  } else {
-    effect.style.background = 'radial-gradient(circle, rgba(0,180,255,0.6), rgba(0,100,255,0.2))';
-  }
-  container.appendChild(effect);
-  setTimeout(() => effect.remove(), 600);
-
-  troops.forEach(t => {
-    if (t.team === 'enemy') {
-      const dx = t.x - x, dy = t.y - y;
-      if (Math.sqrt(dx*dx + dy*dy) < r) {
-        t.hp -= card.dmg;
-        showDamage(t.x, t.y, card.dmg);
-        if (card.name === '얼음') t.slowed = 60;
-      }
-    }
-  });
-}
-
-function spawnTroop(card, x, y, team) {
-  const count = card.count || 1;
-  for (let i = 0; i < count; i++) {
-    const ox = (i - (count-1)/2) * 16;
+// ---------- 유닛 ----------
+function spawnUnit(def, team, x, y){
+  const count = def.count||1;
+  const w=container.clientWidth, h=container.clientHeight;
+  for(let i=0;i<count;i++){
+    const off=(i-(count-1)/2)*18;
     troops.push({
-      ...card,
-      x: x + ox,
-      y: y,
-      team,
-      maxHp: card.hp,
-      atkTimer: 0,
-      target: null,
-      slowed: 0,
-      id: Math.random()
+      uid:++spawnSeq, def, team, x:clamp(x+off+rand(-12,12),16,w-16), y:clamp(y+rand(-12,12),16,h-124),
+      hp:def.hp, maxHp:def.hp, atkTimer:rand(0,def.atk*500), slowed:0, dead:false, el:null
     });
   }
 }
 
-function showDamage(x, y, dmg) {
-  const el = document.createElement('div');
-  el.className = 'damage-text';
-  el.textContent = '-' + dmg;
-  el.style.left = x + 'px';
-  el.style.top = (y - 10) + 'px';
-  container.appendChild(el);
-  setTimeout(() => el.remove(), 800);
-}
-
-function getTowerPositions() {
-  const pk = document.getElementById('playerKing');
-  const ekl = document.getElementById('enemyKing');
-  const ppl = document.getElementById('playerPrincessL');
-  const ppr = document.getElementById('playerPrincessR');
-  const epl = document.getElementById('enemyPrincessL');
-  const epr = document.getElementById('enemyPrincessR');
-  function center(el) {
-    const r = el.getBoundingClientRect();
-    const cr = container.getBoundingClientRect();
-    return { x: r.left - cr.left + r.width/2, y: r.top - cr.top + r.height/2, hp: parseInt(el.dataset.hp), maxHp: parseInt(el.dataset.maxhp) };
-  }
-  return {
-    playerKing: center(pk),
-    enemyKing: center(ekl),
-    playerPrincessL: center(ppl),
-    playerPrincessR: center(ppr),
-    enemyPrincessL: center(epl),
-    enemyPrincessR: center(epr),
-  };
-}
-
-function findNearestEnemy(troop) {
-  const towers = getTowerPositions();
-  let nearest = null;
-  let minDist = Infinity;
-  const targets = [];
-
-  if (troop.team === 'player') {
-    if (towers.enemyPrincessL.hp > 0) targets.push({...towers.enemyPrincessL, type: 'princess', el: document.getElementById('enemyPrincessL')});
-    if (towers.enemyPrincessR.hp > 0) targets.push({...towers.enemyPrincessR, type: 'princess', el: document.getElementById('enemyPrincessR')});
-    if (towers.enemyKing.hp > 0) targets.push({...towers.enemyKing, type: 'king', el: document.getElementById('enemyKing')});
-  } else {
-    if (towers.playerPrincessL.hp > 0) targets.push({...towers.playerPrincessL, type: 'princess', el: document.getElementById('playerPrincessL')});
-    if (towers.playerPrincessR.hp > 0) targets.push({...towers.playerPrincessR, type: 'princess', el: document.getElementById('playerPrincessR')});
-    if (towers.playerKing.hp > 0) targets.push({...towers.playerKing, type: 'king', el: document.getElementById('playerKing')});
-  }
-
-  for (const t of targets) {
-    const enemyTroops = troops.filter(tt => tt.team !== troop.team && tt !== troop);
-    for (const et of enemyTroops) {
-      const dx = et.x - troop.x, dy = et.y - troop.y;
-      const d = Math.sqrt(dx*dx + dy*dy);
-      if (d < minDist) { minDist = d; nearest = { x: et.x, y: et.y, type: 'troop', ref: et }; }
+// ---------- 스펠 ----------
+function castSpell(c, x, y, team){
+  const r=c.radius;
+  const eff=document.createElement('div');
+  eff.className='spell-effect '+c.kind;
+  eff.style.width=eff.style.height=(r*2)+'px';
+  eff.style.left=x+'px'; eff.style.top=y+'px';
+  container.appendChild(eff);
+  setTimeout(()=>eff.remove(),560);
+  const foes = troops.filter(t=>t.team!==team && !t.dead);
+  foes.forEach(t=>{
+    if(dist(t.x,t.y,x,y)<=r){
+      applyDamage(t, c.dmg, true);
+      if(c.ice) t.slowed=c.ice*1000;
     }
-    const dx = t.x - troop.x, dy = t.y - troop.y;
-    const d = Math.sqrt(dx*dx + dy*dy);
-    if (d < minDist) { minDist = d; nearest = { x: t.x, y: t.y, type: 'tower', ref: t.el }; }
+  });
+  if(c.kind!=='iceSpell'){
+    towers.forEach(tw=>{
+      if(tw.team!==team && !tw.broken && dist(tw.x,tw.y,x,y)<=r+8) damageTower(tw,c.dmg);
+    });
   }
-  return nearest;
 }
 
-function updateTroops(dt) {
-  const toRemove = [];
-  troops.forEach((t, i) => {
-    if (t.hp <= 0) { toRemove.push(i); return; }
-    if (t.slowed > 0) t.slowed--;
+// ---------- 타워 ----------
+function initTowers(){
+  towers=[];
+  const defs=[
+    {id:'pKing',team:'mine',king:true,max:1400},{id:'pL',team:'mine',king:false,max:900},{id:'pR',team:'mine',king:false,max:900},
+    {id:'eKing',team:'enemy',king:true,max:1400},{id:'eL',team:'enemy',king:false,max:900},{id:'eR',team:'enemy',king:false,max:900},
+  ];
+  defs.forEach(d=>{
+    const el=document.getElementById(d.id);
+    const r=el.getBoundingClientRect();
+    const cr=container.getBoundingClientRect();
+    towers.push({id:d.id,team:d.team,king:d.king,el,maxHp:d.max,hp:d.max,x:r.left-cr.left+r.width/2,y:r.top-cr.top+r.height/2,broken:false});
+  });
+}
+function resetTowerVisuals(){
+  towers.forEach(tw=>{
+    tw.hp=tw.maxHp; tw.broken=false;
+    tw.el.classList.remove('broken');
+    tw.el.querySelector('.hpfill').style.width='100%';
+  });
+}
+function damageTower(tw,dmg){
+  if(tw.broken) return;
+  let d=dmg;
+  if(tw.king) d=Math.round(d*0.8);
+  tw.hp-=d;
+  if(tw.hp<0) tw.hp=0;
+  tw.el.querySelector('.hpfill').style.width=(tw.hp/tw.maxHp*100)+'%';
+  showDamage(tw.x, tw.y-32, d, d>=150);
+  if(tw.hp<=0){
+    tw.broken=true;
+    tw.el.classList.add('broken');
+    const c=tw.king?3:1;
+    if(tw.team==='enemy') crowns.mine+=c; else crowns.enemy+=c;
+    updateCrowns();
+    if(tw.king){
+      endGame(tw.team==='enemy'?'win':'lose');
+    }
+  }
+}
 
-    const target = findNearestEnemy(t);
-    if (!target) return;
+// ---------- 피해 ----------
+function applyDamage(t,dmg,crit){
+  if(t.dead) return;
+  t.hp-=dmg;
+  showDamage(t.x,t.y-16,dmg,crit||dmg>=120);
+  if(t.hp<=0){ t.hp=0; t.dead=true; }
+}
+function showDamage(x,y,dmg,crit){
+  const el=document.createElement('div');
+  el.className='dmg'+(crit?' crit':'');
+  el.textContent=Math.round(dmg);
+  el.style.left=x+'px'; el.style.top=y+'px';
+  container.appendChild(el);
+  setTimeout(()=>el.remove(),800);
+}
+function showText(text,x,y){
+  const el=document.createElement('div');
+  el.className='dmg';
+  el.textContent=text;
+  el.style.left=x+'px'; el.style.top=y+'px';
+  container.appendChild(el);
+  setTimeout(()=>el.remove(),700);
+}
 
-    const dx = target.x - t.x, dy = target.y - t.y;
-    const dist = Math.sqrt(dx*dx + dy*dy);
-    const spd = t.slowed > 0 ? t.speed * 0.4 : t.speed;
-
-    if (dist <= t.range + 15) {
-      t.atkTimer += dt;
-      if (t.atkTimer >= t.atkSpeed) {
-        t.atkTimer = 0;
-        if (target.type === 'troop') {
-          target.ref.hp -= t.dmg;
-          showDamage(target.ref.x, target.ref.y, t.dmg);
-          if (target.ref.hp <= 0) {
-            const ti = troops.indexOf(target.ref);
-            if (ti > -1) toRemove.push(ti);
-          }
+// ---------- 타겟/전투 ----------
+function findTarget(t){
+  let best=null, bestD=Infinity;
+  // 적 유닛
+  troops.forEach(o=>{
+    if(o===t||o.dead||o.team===t.team) return;
+    if(t.def.flying && !o.def.air) return;      // 비행은 육상 유닛 못 공격
+    const d=dist(t.x,t.y,o.x,o.y);
+    if(d<bestD){ bestD=d; best={kind:'unit',ref:o}; }
+  });
+  // 타워는 근접 이득
+  towers.forEach(tw=>{
+    if(tw.team===t.team||tw.broken) return;
+    const d=dist(t.x,t.y,tw.x,tw.y);
+    if(d<bestD-30){ bestD=d; best={kind:'tower',ref:tw}; }
+  });
+  return best;
+}
+function update(dt){
+  troops.forEach(t=>{
+    if(t.dead) return;
+    if(t.slowed>0) t.slowed-=dt;
+    const target=findTarget(t);
+    if(!target){
+      // 남은 적이 없으면 전진 (적 왕성 방향)
+      const king=towers.find(tw=>tw.id==='eKing')||towers.find(tw=>tw.id==='pKing');
+      if(king) targetBaseMove(t, king);
+      return;
+    }
+    const tx=target.ref.x, ty=target.ref.y;
+    const base = target.kind==='tower'?24:18;
+    const dx=tx-t.x, dy=ty-t.y;
+    const d=Math.hypot(dx,dy)-base;
+    const range=t.def.range;
+    if(d>range){
+      const spd=t.def.speed*(t.slowed>0?0.4:1);
+      const nd=d||1;
+      moveToward(t, tx, ty, spd);
+    } else {
+      t.atkTimer+=dt;
+      if(t.atkTimer>=t.def.atk*1000){
+        t.atkTimer=0;
+        if(t.def.projectile){
+          const isTowerTarget=target.kind==='tower';
+          projectiles.push({x:t.x,y:t.y,tx,ty,target,team:t.team,def:t.def,speed:isTowerTarget?0.25:0.32,el:null});
         } else {
-          const el = target.ref;
-          let hp = parseInt(el.dataset.hp) - t.dmg;
-          if (hp < 0) hp = 0;
-          el.dataset.hp = hp;
-          el.querySelector('.hp-fill').style.width = (hp / parseInt(el.dataset.maxhp) * 100) + '%';
-          showDamage(target.x, target.y, t.dmg);
-          if (hp <= 0) {
-            if (el.id.includes('Princess') && el.dataset.hp === '0' && !el.dataset.destroyed) {
-              el.dataset.destroyed = '1';
-              el.style.opacity = '0.3';
-              if (t.team === 'player') playerCrowns++; else enemyCrowns++;
-              updateCrowns();
-            } else if (el.id.includes('King') && el.dataset.hp === '0' && !el.dataset.destroyed) {
-              el.dataset.destroyed = '1';
-              el.style.opacity = '0.3';
-              if (t.team === 'player') playerCrowns += 3; else enemyCrowns += 3;
-              updateCrowns();
-              endGame(playerCrowns >= 3 ? 'win' : enemyCrowns >= 3 ? 'lose' : 'draw');
-            }
-          }
+          meleeHit(t, target);
         }
       }
-    } else {
-      t.x += (dx / dist) * spd;
-      t.y += (dy / dist) * spd;
     }
   });
-  toRemove.sort((a,b) => b-a).forEach(i => troops.splice(i, 1));
+}
+function targetBaseMove(t, king){
+  moveToward(t, king.x, king.y, t.def.speed*(t.slowed>0?0.4:1));
+}
+function moveToward(t,tx,ty,spd){
+  const dx=tx-t.x, dy=ty-t.y;
+  const d=Math.hypot(dx,dy)||1;
+  t.x+=dx/d*spd;
+  t.y+=dy/d*spd;
+}
+function meleeHit(t,target){
+  if(target.kind==='tower') damageTower(target.ref, t.def.dmg);
+  else applyDamage(target.ref, t.def.dmg);
+}
+function updateProjectiles(dt){
+  for(let i=projectiles.length-1;i>=0;i--){
+    const p=projectiles[i];
+    const d=dist(p.x,p.y,p.tx,p.ty);
+    const step=Math.min(d,p.speed*dt);
+    if(step>=d-3){
+      hitProjectile(p);
+      if(p.el) p.el.remove();
+      projectiles.splice(i,1);
+    } else {
+      const nd=d||1;
+      p.x+=(p.tx-p.x)/nd*step;
+      p.y+=(p.ty-p.y)/nd*step;
+    }
+  }
+}
+function hitProjectile(p){
+  const t=p.target.ref;
+  if(p.def.splash){
+    troops.forEach(o=>{
+      if(o.team!==p.team && !o.dead && dist(o.x,o.y,t.x,t.y)<p.def.splash) applyDamage(o,p.def.dmg);
+    });
+    if(p.target.kind==='tower') damageTower(t,p.def.dmg);
+  } else if(p.target.kind==='tower'){
+    damageTower(t,p.def.dmg);
+  } else if(!t.dead){
+    applyDamage(t,p.def.dmg);
+  }
 }
 
-let playerCrowns = 0, enemyCrowns = 0;
-
-function updateCrowns() {
-  document.getElementById('crownCount').textContent = '👑 ' + playerCrowns;
-  document.getElementById('crownCountEnemy').textContent = '👑 ' + enemyCrowns;
-}
-
-function renderTroops() {
-  container.querySelectorAll('.troop').forEach(el => el.remove());
-  troops.forEach(t => {
-    const el = document.createElement('div');
-    el.className = 'troop ' + (t.team === 'player' ? 'player-troop' : 'enemy-troop');
-    el.style.left = (t.x - 14) + 'px';
-    el.style.top = (t.y - 14) + 'px';
-    const hpPct = (t.hp / t.maxHp * 100);
-    el.innerHTML = `<span class="troop-icon">${t.icon}</span><span class="troop-label">${t.name}</span><div class="hp-bar"><div class="hp-fill" style="width:${hpPct}%"></div></div>`;
+// ---------- 렌더 ----------
+function ensureTroopEl(t){
+  if(!t.el){
+    const el=document.createElement('div');
+    el.className='troop '+(t.team==='mine'?'mine':'enemy')+(t.def.flying?' flying':'');
+    el.style.left=t.x+'px'; el.style.top=t.y+'px';
+    el.innerHTML=`<div class="hp"><i style="width:100%"></i></div><div class="ico">${t.def.emoji}</div><div class="ring"></div>`;
     container.appendChild(el);
+    t.el=el;
+  }
+}
+function syncTroops(){
+  for(let i=troops.length-1;i>=0;i--){
+    const t=troops[i];
+    if(t.dead){
+      if(t.el && !t.el.dataset.dead){
+        t.el.dataset.dead='1';
+        t.el.classList.add('dead');
+        setTimeout(()=>t.el.remove(),380);
+      }
+      troops.splice(i,1);
+      continue;
+    }
+    ensureTroopEl(t);
+    t.el.style.left=t.x+'px';
+    t.el.style.top=t.y+'px';
+    const hpPct=Math.max(0,t.hp/t.maxHp*100);
+    const bar=t.el.querySelector('.hp i');
+    if(bar) bar.style.width=hpPct+'%';
+    const atkAnim=t.atkTimer<200;
+    if(t.el.classList.contains('attacking')!==atkAnim) t.el.classList.toggle('attacking',atkAnim);
+    const ico=t.el.querySelector('.ico');
+    if(t.slowed>0){ if(ico) ico.textContent='❄️'; }
+    else if(ico) ico.textContent=t.def.emoji;
+  }
+}
+function syncProjectiles(){
+  projectiles.forEach(p=>{
+    if(!p.el){
+      const el=document.createElement('div');
+      el.className='projectile '+p.def.projectile;
+      el.style.left=p.x+'px'; el.style.top=p.y+'px';
+      container.appendChild(el);
+      p.el=el;
+    } else {
+      p.el.style.left=p.x+'px';
+      p.el.style.top=p.y+'px';
+    }
   });
 }
 
-function aiDeploy() {
-  if (elixir < 3 || !gameActive) return;
-  const affordable = CARDS.filter(c => c.cost <= elixir && c.type !== 'spell');
-  if (affordable.length === 0) return;
-  if (Math.random() > 0.3) return;
-
-  const card = affordable[Math.floor(Math.random() * affordable.length)];
-  const x = 60 + Math.random() * 240;
-  const y = 100 + Math.random() * 120;
-  elixir -= card.cost;
-  spawnTroop(card, x, y, 'enemy');
+// ---------- 엘릭서 UI ----------
+function updateElixirUI(){
+  const num=Math.floor(elixir);
+  if(num>=MAXELIXIR){
+    const fill=document.getElementById('elfill');
+    fill.style.background='linear-gradient(90deg,#e040fb,#ff7af0)';
+  }
+  document.getElementById('elnum').textContent=num;
+  document.getElementById('elfill').style.width=(elixir/MAXELIXIR*100)+'%';
+  const whole=Math.floor(elixir);
+  if(whole!==elixirShown){ elixirShown=whole; updateCardAffordability(); }
 }
 
-let aiTimer = 0;
-let elixirAccum = 0;
-let lastTime = 0;
-let lastElixirWhole = -1;
+// ---------- AI ----------
+function aiThink(){
+  if(state!=='playing') return;
+  // 가끔 생각 빈도
+  if(Math.random()<0.22) return;
+  const units=[...Object.values(UNITS)];
+  const spells=[...Object.values(SPELLS)];
+  const affordableU=units.filter(c=>c.cost<=elixir);
+  const affordableS=spells.filter(c=>c.cost<=elixir);
+  const w=container.clientWidth, h=container.clientHeight;
 
-function gameLoop(timestamp) {
-  if (!gameActive) return;
-  const dt = timestamp - lastTime;
-  lastTime = timestamp;
-
-  elixirAccum += elixirRate * dt;
-  while (elixirAccum >= 1 && elixir < maxElixir) {
-    elixir += 1;
-    elixirAccum -= 1;
+  // 유닛이 공격받는 카운터로 자주 스펠
+  const preferSpell = troops.some(t=>t.team==='mine') && Math.random()<0.22 && affordableS.length;
+  if(preferSpell){
+    const spell=affordableS[Math.floor(Math.random()*affordableS.length)];
+    const my=troops.filter(t=>t.team==='mine'&&!t.dead);
+    if(my.length){
+      const tgt=my[Math.floor(Math.random()*my.length)];
+      elixir-=spell.cost;
+      castSpell(spell, tgt.x, tgt.y, 'enemy');
+      updateElixirUI();
+      return;
+    }
   }
-  elixirFill.style.width = (elixir / maxElixir * 100) + '%';
-  elixirText.textContent = Math.floor(elixir) + '/' + maxElixir;
-  const elixirWhole = Math.floor(elixir);
-  if (elixirWhole !== lastElixirWhole) {
-    lastElixirWhole = elixirWhole;
-    renderCards();
-  }
-
-  aiTimer += dt;
-  if (aiTimer > 2000) {
-    aiTimer = 0;
-    aiDeploy();
-  }
-
-  updateTroops(dt);
-  renderTroops();
-
-  requestAnimationFrame(gameLoop);
+  if(!affordableU.length) return;
+  const c=affordableU[Math.floor(Math.random()*affordableU.length)];
+  elixir-=c.cost;
+  const x=rand(w*0.15,w*0.85);
+  const y=rand(h*0.08,h*0.40);
+  spawnUnit(c,'enemy',x,y);
+  updateElixirUI();
 }
 
-function startGame() {
-  document.getElementById('startScreen').style.display = 'none';
-  document.getElementById('endScreen').style.display = 'none';
-  gameActive = true;
-  elixir = 5;
-  gameTime = 180;
-  playerCrowns = 0;
-  enemyCrowns = 0;
-  troops = [];
-  initCards();
+// ---------- 타이머 ----------
+function updateTimerUI(){
+  const m=Math.floor(timeRemaining/60), s=timeRemaining%60;
+  document.getElementById('timer').textContent=m+':'+(s<10?'0':'')+s;
+}
+function startTimer(){
+  clearInterval(timerInt);
+  timeRemaining=gameTime;
+  updateTimerUI();
+  timerInt=setInterval(()=>{
+    if(state!=='playing'){ clearInterval(timerInt); return; }
+    timeRemaining--;
+    updateTimerUI();
+    if(timeRemaining<=0){
+      endGame(crowns.mine>crowns.enemy?'win':crowns.mine<crowns.enemy?'lose':'draw');
+    }
+    if(timeRemaining<=60) elixirSpeed+=0.00002;
+  },1000);
+}
+
+// ---------- 메인 루프 ----------
+function loop(ts){
+  if(state!=='playing') return;
+  const dt=Math.min(ts-lastTs,50);
+  lastTs=ts;
+  elixir=Math.min(MAXELIXIR, elixir+elixirSpeed*dt);
+  updateElixirUI();
+  aiTimer+=dt;
+  if(aiTimer>1800){ aiTimer=0; aiThink(); }
+  update(dt);
+  updateProjectiles(dt);
+  syncTroops();
+  syncProjectiles();
+  requestAnimationFrame(loop);
+}
+
+// ---------- 게임 흐름 ----------
+function startGame(){
+  state='playing';
+  troops.forEach(t=>t.el&&t.el.remove());
+  troops=[]; projectiles=[]; crowns={mine:0,enemy:0};
+  initTowers();
+  resetTowerVisuals();
+  resetDeck(myDeck);
+  elixir=10; elixirSpeed=0.037; elixirShown=-1;
   updateCrowns();
+  renderCards();
+  updateElixirUI();
+  document.getElementById('startScreen').classList.add('hidden');
+  document.getElementById('endScreen').classList.add('hidden');
+  hint.style.opacity='1';
+  setTimeout(()=>hint.style.opacity='0',3500);
+  startTimer();
+  lastTs=performance.now();
+  aiTimer=0;
+  requestAnimationFrame(loop);
+}
+function endGame(result){
+  state='over';
+  clearInterval(timerInt);
+  troops.forEach(t=>t.el&&t.el.remove());
+  troops=[]; projectiles=[]; towers=[];
+  const it=document.querySelectorAll('.projectile'); it.forEach(x=>x.remove());
+  const es=document.getElementById('endScreen');
+  es.classList.remove('hidden');
+  const title=document.getElementById('resultTitle');
+  const meta=document.getElementById('resultMeta');
+  if(result==='win'){ title.textContent='🏆 승리!'; title.style.color='#43e97b'; }
+  else if(result==='lose'){ title.textContent='💀 패배'; title.style.color='#f66d6d'; }
+  else { title.textContent='⚖️ 무승부'; title.style.color='#f1c40f'; }
+  meta.textContent='크라운 '+crowns.mine+' : '+crowns.enemy+' — 유닛이 터져나가던 전장!';
+}
+function updateCrowns(){
+  document.getElementById('crownsMine').textContent='👑 '+crowns.mine;
+  document.getElementById('crownsEnemy').textContent='🗡️ '+crowns.enemy;
+}
 
-  document.querySelectorAll('.tower').forEach(t => {
-    t.dataset.hp = t.dataset.maxhp;
-    t.style.opacity = '1';
-    delete t.dataset.destroyed;
-    t.querySelector('.hp-fill').style.width = '100%';
+// ---------- 덱 트레이 ----------
+function renderDeckTray(){
+  const tray=document.getElementById('deckTray');
+  tray.innerHTML='';
+  myDeck.forEach(id=>{
+    const c=ALL[id];
+    const el=document.createElement('div');
+    el.className='deck-card';
+    el.innerHTML=`<span class="cost">${c.cost}</span><span class="cico">${c.emoji}</span>`;
+    tray.appendChild(el);
   });
-
-  timerInterval = setInterval(() => {
-    gameTime--;
-    const m = Math.floor(gameTime / 60);
-    const s = gameTime % 60;
-    timerEl.textContent = m + ':' + (s < 10 ? '0' : '') + s;
-    if (gameTime <= 0) endGame(playerCrowns > enemyCrowns ? 'win' : playerCrowns < enemyCrowns ? 'lose' : 'draw');
-    if (gameTime % 30 === 0 && gameTime < 120) elixirRate += 0.005;
-  }, 1000);
-
-  lastTime = performance.now();
-  requestAnimationFrame(gameLoop);
 }
 
-function endGame(result) {
-  gameActive = false;
-  clearInterval(timerInterval);
-  const es = document.getElementById('endScreen');
-  const title = document.getElementById('resultTitle');
-  const text = document.getElementById('resultText');
-  es.style.display = 'flex';
+// ---------- 이벤트 ----------
+document.getElementById('startBtn').addEventListener('click',startGame);
+document.getElementById('againBtn').addEventListener('click',startGame);
+document.addEventListener('pointermove',onPointerMove);
+document.addEventListener('pointerup',onPointerUp);
+document.addEventListener('pointercancel',()=>{ pickIndex=-1; drag=null; preview.style.display='none'; updatePickedStyles(); });
 
-  if (result === 'win') {
-    title.textContent = '🏆 승리! 🏆';
-    title.style.color = '#f1c40f';
-    text.textContent = `크라운: ${playerCrowns} - ${enemyCrowns}`;
-  } else if (result === 'lose') {
-    title.textContent = '💀 패배 💀';
-    title.style.color = '#f44336';
-    text.textContent = `크라운: ${playerCrowns} - ${enemyCrowns}`;
-  } else {
-    title.textContent = '⚔️ 무승부 ⚔️';
-    title.style.color = '#3498db';
-    text.textContent = `크라운: ${playerCrowns} - ${enemyCrowns}`;
-  }
-}
-
-initCards();
+// ---------- 초기 ----------
+initTowers();
+renderDeckTray();
+renderCards();
+updateElixirUI();
 </script>
 </body>
 </html>

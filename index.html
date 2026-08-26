@@ -269,7 +269,6 @@ document.addEventListener('touchmove', moveDrag, {passive: false});
 document.addEventListener('touchend', endDrag);
 
 function castSpell(card, x, y) {
-  elixirFill.parentElement.parentElement; 
   const effect = document.createElement('div');
   effect.className = 'spell-effect';
   const r = card.range;
@@ -335,7 +334,7 @@ function getTowerPositions() {
   function center(el) {
     const r = el.getBoundingClientRect();
     const cr = container.getBoundingClientRect();
-    return { x: r.left - cr.left + r.width/2, y: r.top - cr.top + r.height/2 };
+    return { x: r.left - cr.left + r.width/2, y: r.top - cr.top + r.height/2, hp: parseInt(el.dataset.hp), maxHp: parseInt(el.dataset.maxhp) };
   }
   return {
     playerKing: center(pk),
@@ -468,6 +467,7 @@ function aiDeploy() {
 let aiTimer = 0;
 let elixirAccum = 0;
 let lastTime = 0;
+let lastElixirWhole = -1;
 
 function gameLoop(timestamp) {
   if (!gameActive) return;
@@ -481,7 +481,11 @@ function gameLoop(timestamp) {
   }
   elixirFill.style.width = (elixir / maxElixir * 100) + '%';
   elixirText.textContent = Math.floor(elixir) + '/' + maxElixir;
-  renderCards();
+  const elixirWhole = Math.floor(elixir);
+  if (elixirWhole !== lastElixirWhole) {
+    lastElixirWhole = elixirWhole;
+    renderCards();
+  }
 
   aiTimer += dt;
   if (aiTimer > 2000) {
